@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gelişmiş AC Devre Analiz Hesap Makinesi</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-accent: #334155;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+            --accent: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+            --glass: rgba(30, 41, 59, 0.7);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        p.subtitle {
+            color: var(--text-dim);
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: #818cf8;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 640px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            h1 {
+                font-size: 1.6rem;
+                word-break: break-word;
+            }
+            .subtitle {
+                font-size: 0.9rem;
+            }
+            .card {
+                padding: 1rem;
+                border-radius: 1rem;
+            }
+            .result-value {
+                font-size: 1.3rem;
+                word-break: break-all;
+            }
+            .operations {
+                gap: 0.5rem;
+            }
+            .op-btn {
+                width: 3rem;
+                height: 3rem;
+                font-size: 1.1rem;
+            }
+            .tabs {
+                gap: 0.5rem;
+                overflow-x: auto;
+                padding-bottom: 0.75rem;
+                justify-content: flex-start;
+            }
+            .tab {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.85rem;
+                white-space: nowrap;
+            }
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .format-toggle {
+            display: flex;
+            background: var(--surface-accent);
+            padding: 0.25rem;
+            border-radius: 0.75rem;
+            width: fit-content;
+        }
+
+        .format-toggle button {
+            background: transparent;
+            border: none;
+            color: var(--text-dim);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            font-size: 0.875rem;
+        }
+
+        .format-toggle button.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .inputs-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-size: 0.875rem;
+            color: var(--text-dim);
+            font-weight: 500;
+        }
+
+        input {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            color: white;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .operations {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+        }
+
+        .op-btn {
+            background: var(--surface-accent);
+            border: 1px solid var(--border);
+            color: var(--text);
+            width: 3.5rem;
+            height: 3.5rem;
+            border-radius: 1rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+        }
+
+        .op-btn:hover {
+            background: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .op-btn.active {
+            background: var(--primary);
+            border-color: #818cf8;
+        }
+
+        .op-reset {
+            background: var(--surface-accent);
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            padding: 0.5rem 1.2rem;
+            border-radius: 0.75rem;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 1rem;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .op-reset:hover {
+            background: var(--error);
+            color: white;
+            border-color: var(--error);
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(192, 132, 252, 0.1) 100%);
+            border: 1px solid rgba(129, 140, 248, 0.3);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2rem;
+            font-weight: 700;
+            color: #818cf8;
+            margin: 1rem 0;
+        }
+
+        .result-label {
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-dim);
+        }
+
+        .steps-container {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+            text-align: left;
+        }
+
+        .step {
+            margin-bottom: 1rem;
+            padding-left: 1rem;
+            border-left: 2px solid var(--primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            color: var(--text-dim);
+        }
+
+        .step b {
+            color: var(--text);
+        }
+
+        /* AC Tab */
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.5rem;
+        }
+
+        .tab {
+            padding: 0.5rem 1.5rem;
+            cursor: pointer;
+            color: var(--text-dim);
+            font-weight: 600;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: var(--primary);
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -0.6rem;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: var(--primary);
+            border-radius: 3px;
+        }
+
+        .ac-section {
+            display: none;
+        }
+
+        .ac-section.active {
+            display: block;
+        }
+
+        .unit-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            color: var(--text-dim);
+            margin-bottom: 1rem;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 20px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--surface-accent);
+            transition: .4s;
+            border-radius: 20px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 14px;
+            width: 14px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--primary);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+        .convert-btn {
+            background: var(--surface-accent);
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            margin-top: 1rem;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .convert-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .freq-row {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-end;
+            margin-bottom: 2rem;
+        }
+
+        .ac-tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .tool-card {
+            background: var(--surface);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .tool-card h4 {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .btn-full {
+            width: 100%;
+            background: var(--primary);
+            border: none;
+            color: white;
+            padding: 0.75rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-full:hover {
+            background: var(--primary-hover);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>AC Devre Hesaplayıcı</h1>
+            <p class="subtitle">Kompleks Empedans ve Ohm Kanunu Analizi</p>
+        </header>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('basic')">Temel İşlemler</div>
+            <div class="tab" onclick="switchTab('ac')">AC Devre Analizi</div>
+        </div>
+
+        <!-- BASIC OPERATIONS -->
+        <div id="basic-section" class="ac-section active">
+            <div class="card">
+                <div class="unit-toggle">
+                    <span>Radyan</span>
+                    <label class="switch">
+                        <input type="checkbox" id="angle-unit" checked>
+                        <span class="slider"></span>
+                    </label>
+                    <span>Derece</span>
+                </div>
+
+                <div class="grid">
+                    <!-- Num 1 -->
+                    <div class="input-group">
+                        <div class="section-title">Sayı 1</div>
+                        <div class="format-toggle" id="toggle1">
+                            <button class="active" onclick="setFormat(1, 'rect')">Rect (a+jb)</button>
+                            <button onclick="setFormat(1, 'polar')">Polar (r∠θ)</button>
+                        </div>
+                        <div class="inputs-row" id="inputs1">
+                            <div class="field">
+                                <label id="label1-1">Reel (a)</label>
+                                <input type="number" id="val1-1" placeholder="0" step="any">
+                            </div>
+                            <div class="field">
+                                <label id="label1-2">Sanal (b)</label>
+                                <input type="number" id="val1-2" placeholder="0" step="any">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Num 2 -->
+                    <div class="input-group">
+                        <div class="section-title">Sayı 2</div>
+                        <div class="format-toggle" id="toggle2">
+                            <button class="active" onclick="setFormat(2, 'rect')">Rect (a+jb)</button>
+                            <button onclick="setFormat(2, 'polar')">Polar (r∠θ)</button>
+                        </div>
+                        <div class="inputs-row" id="inputs2">
+                            <div class="field">
+                                <label id="label2-1">Reel (a)</label>
+                                <input type="number" id="val2-1" placeholder="0" step="any">
+                            </div>
+                            <div class="field">
+                                <label id="label2-2">Sanal (b)</label>
+                                <input type="number" id="val2-2" placeholder="0" step="any">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="operations">
+                    <button class="op-btn" onclick="calculate('+')">+</button>
+                    <button class="op-btn" onclick="calculate('-')">-</button>
+                    <button class="op-btn" onclick="calculate('*')">×</button>
+                    <button class="op-btn" onclick="calculate('/')">÷</button>
+                </div>
+                
+                <button class="op-reset" onclick="resetAll()">Tümünü Temizle</button>
+
+                <div class="result-card" id="result-box" style="display: none;">
+                    <div class="result-label">Sonuç</div>
+                    <div class="result-value" id="result-text">0</div>
+                    <button class="convert-btn" id="convert-res-btn" onclick="toggleResultFormat()">Diğer forma çevir</button>
+                    
+                    <div class="steps-container" id="steps-box">
+                        <div class="section-title" style="font-size: 1rem;">Çözüm Adımları</div>
+                        <div id="steps-list"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AC CIRCUIT ANALYSIS -->
+        <div id="ac-section" class="ac-section">
+            <div class="card">
+                <div class="section-title">Frekans ve ω</div>
+                <div class="freq-row">
+                    <div class="field" style="flex: 1;">
+                        <label>Frekans (f - Hz)</label>
+                        <input type="number" id="freq-f" placeholder="50" oninput="updateOmega('f')">
+                    </div>
+                    <div class="field" style="flex: 1;">
+                        <label>Açısal (ω - rad/s)</label>
+                        <input type="number" id="freq-w" placeholder="314.16" oninput="updateOmega('w')">
+                    </div>
+                </div>
+
+                <div class="section-title">Empedans Hesaplayıcı (Z)</div>
+                <div class="ac-tools-grid">
+                    <div class="tool-card">
+                        <h4>Direnç (R)</h4>
+                        <div class="field">
+                            <label>R (Ω)</label>
+                            <input type="number" id="r-val" placeholder="10">
+                        </div>
+                        <button class="btn-full" onclick="addToZ('R')">Aktar</button>
+                    </div>
+                    <div class="tool-card">
+                        <h4>Bobin (L)</h4>
+                        <div class="field">
+                            <label>L (mH)</label>
+                            <input type="number" id="l-val" placeholder="100">
+                        </div>
+                        <button class="btn-full" onclick="addToZ('L')">Aktar</button>
+                    </div>
+                    <div class="tool-card">
+                        <h4>Kondansatör (C)</h4>
+                        <div class="field">
+                            <label>C (µF)</label>
+                            <input type="number" id="c-val" placeholder="47">
+                        </div>
+                        <button class="btn-full" onclick="addToZ('C')">Aktar</button>
+                    </div>
+                </div>
+
+                <div class="section-title">Seri / Paralel Birleştirme</div>
+                <div style="display: flex; gap: 1rem;">
+                    <button class="btn-full" onclick="combineZ('series')" style="background: var(--surface-accent);">Sayı 1 ve 2'yi Seri Bağla</button>
+                    <button class="btn-full" onclick="combineZ('parallel')" style="background: var(--surface-accent);">Sayı 1 ve 2'yi Paralel Bağla</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- COMPLEX NUMBER LOGIC ---
+        class Complex {
+            constructor(v1, v2, format = 'rect') {
+                this.format = format;
+                if (format === 'rect') {
+                    this.real = parseFloat(v1) || 0;
+                    this.imag = parseFloat(v2) || 0;
+                    this._updatePolar();
+                } else {
+                    this.mag = parseFloat(v1) || 0;
+                    this.phase = parseFloat(v2) || 0; // expected in radians
+                    this._updateRect();
+                }
+            }
+
+            _updatePolar() {
+                this.mag = Math.sqrt(this.real ** 2 + this.imag ** 2);
+                this.phase = Math.atan2(this.imag, this.real);
+            }
+
+            _updateRect() {
+                this.real = this.mag * Math.cos(this.phase);
+                this.imag = this.mag * Math.sin(this.phase);
+            }
+
+            formatString(isDeg = true, targetFormat = null) {
+                const fmt = targetFormat || this.format;
+                if (fmt === 'rect') {
+                    const sign = this.imag >= 0 ? '+' : '-';
+                    return `${this.real.toFixed(3)} ${sign} j${Math.abs(this.imag).toFixed(3)}`;
+                } else {
+                    const p = isDeg ? (this.phase * 180 / Math.PI) : this.phase;
+                    const unit = isDeg ? '°' : ' rad';
+                    return `${this.mag.toFixed(3)} ∠ ${p.toFixed(2)}${unit}`;
+                }
+            }
+
+            static add(c1, c2) {
+                const res = new Complex(c1.real + c2.real, c1.imag + c2.imag, 'rect');
+                if (c1.format === 'rect' && c2.format === 'rect') res.format = 'rect';
+                else if (c1.format === 'polar' && c2.format === 'polar') res.format = 'polar';
+                return res;
+            }
+
+            static sub(c1, c2) {
+                const res = new Complex(c1.real - c2.real, c1.imag - c2.imag, 'rect');
+                if (c1.format === 'rect' && c2.format === 'rect') res.format = 'rect';
+                else if (c1.format === 'polar' && c2.format === 'polar') res.format = 'polar';
+                return res;
+            }
+
+            static mul(c1, c2) {
+                if (c1.format === 'polar' && c2.format === 'polar') {
+                    return new Complex(c1.mag * c2.mag, c1.phase + c2.phase, 'polar');
+                }
+                return new Complex(
+                    c1.real * c2.real - c1.imag * c2.imag,
+                    c1.real * c2.imag + c1.imag * c2.real,
+                    'rect'
+                );
+            }
+
+            static div(c1, c2) {
+                if (c2.mag === 0) throw new Error("Sıfıra bölme hatası!");
+                if (c1.format === 'polar' && c2.format === 'polar') {
+                    return new Complex(c1.mag / c2.mag, c1.phase - c2.phase, 'polar');
+                }
+                const den = c2.real ** 2 + c2.imag ** 2;
+                return new Complex(
+                    (c1.real * c2.real + c1.imag * c2.imag) / den,
+                    (c1.imag * c2.real - c1.real * c2.imag) / den,
+                    'rect'
+                );
+            }
+        }
+
+        // --- UI STATE ---
+        let state = {
+            num1: { format: 'rect' },
+            num2: { format: 'rect' },
+            lastResult: null,
+            angleInDegrees: true
+        };
+
+        const angleSwitch = document.getElementById('angle-unit');
+        angleSwitch.addEventListener('change', (e) => {
+            state.angleInDegrees = e.target.checked;
+            // Update labels for polar inputs if active
+            [1, 2].forEach(num => {
+                if (state[`num${num}`].format === 'polar') {
+                    document.getElementById(`label${num}-2`).innerText = `Faz (θ - ${state.angleInDegrees ? '°' : 'rad'})`;
+                }
+            });
+            if (state.lastResult) updateResultBox();
+        });
+
+        function setFormat(num, fmt) {
+            state[`num${num}`].format = fmt;
+            
+            const btnRect = document.querySelector(`#toggle${num} button:nth-child(1)`);
+            const btnPolar = document.querySelector(`#toggle${num} button:nth-child(2)`);
+            
+            if (fmt === 'rect') {
+                btnRect.classList.add('active');
+                btnPolar.classList.remove('active');
+                document.getElementById(`label${num}-1`).innerText = "Reel (a)";
+                document.getElementById(`label${num}-2`).innerText = "Sanal (b)";
+            } else {
+                btnRect.classList.remove('active');
+                btnPolar.classList.add('active');
+                document.getElementById(`label${num}-1`).innerText = "Genlik (r)";
+                document.getElementById(`label${num}-2`).innerText = `Faz (θ - ${state.angleInDegrees ? '°' : 'rad'})`;
+            }
+        }
+
+        function getInputs(num) {
+            const v1 = parseFloat(document.getElementById(`val${num}-1`).value) || 0;
+            const v2 = parseFloat(document.getElementById(`val${num}-2`).value) || 0;
+            const fmt = state[`num${num}`].format;
+            
+            if (fmt === 'polar') {
+                const phase = state.angleInDegrees ? (v2 * Math.PI / 180) : v2;
+                return new Complex(v1, phase, 'polar');
+            }
+            return new Complex(v1, v2, 'rect');
+        }
+
+        function calculate(op) {
+            try {
+                const c1 = getInputs(1);
+                const c2 = getInputs(2);
+                let res;
+                let steps = [];
+
+                if (op === '+') {
+                    res = Complex.add(c1, c2);
+                    steps.push(`<b>Toplama İsteri:</b> (a₁ + a₂) + j(b₁ + b₂)`);
+                    steps.push(`Reel: ${c1.real.toFixed(2)} + ${c2.real.toFixed(2)} = <b>${res.real.toFixed(3)}</b>`);
+                    steps.push(`İmajiner: j(${c1.imag.toFixed(2)} + ${c2.imag.toFixed(2)}) = <b>j${res.imag.toFixed(3)}</b>`);
+                } else if (op === '-') {
+                    res = Complex.sub(c1, c2);
+                    steps.push(`<b>Çıkarma İsteri:</b> (a₁ - a₂) + j(b₁ - b₂)`);
+                    steps.push(`Reel: ${c1.real.toFixed(2)} - ${c2.real.toFixed(2)} = <b>${res.real.toFixed(3)}</b>`);
+                    steps.push(`İmajiner: j(${c1.imag.toFixed(2)} - ${c2.imag.toFixed(2)}) = <b>j${res.imag.toFixed(3)}</b>`);
+                } else if (op === '*') {
+                    if (c1.format === 'polar' && c2.format === 'polar') {
+                        res = Complex.mul(c1, c2);
+                        steps.push(`<b>Polar Çarpma:</b> (r₁·r₂) ∠ (θ₁ + θ₂)`);
+                        steps.push(`Genlik: ${c1.mag.toFixed(2)} · ${c2.mag.toFixed(2)} = <b>${res.mag.toFixed(3)}</b>`);
+                        const unit = state.angleInDegrees ? '°' : ' rad';
+                        const p1 = state.angleInDegrees ? (c1.phase*180/Math.PI) : c1.phase;
+                        const p2 = state.angleInDegrees ? (c2.phase*180/Math.PI) : c2.phase;
+                        const pr = state.angleInDegrees ? (res.phase*180/Math.PI) : res.phase;
+                        steps.push(`Faz: ${p1.toFixed(1)}${unit} + ${p2.toFixed(1)}${unit} = <b>${pr.toFixed(2)}${unit}</b>`);
+                    } else {
+                        res = Complex.mul(c1, c2);
+                        steps.push(`<b>Dikdörtgensel Çarpma:</b> (a₁a₂ - b₁b₂) + j(a₁b₂ + a₂b₁)`);
+                        steps.push(`Reel: (${c1.real}·${c2.real}) - (${c1.imag}·${c2.imag}) = <b>${res.real.toFixed(3)}</b>`);
+                        steps.push(`İmajiner: (${c1.real}·${c2.imag}) + (${c2.real}·${c1.imag}) = <b>${res.imag.toFixed(3)}</b>`);
+                    }
+                } else if (op === '/') {
+                    if (c1.format === 'polar' && c2.format === 'polar') {
+                        res = Complex.div(c1, c2);
+                        steps.push(`<b>Polar Bölme:</b> (r₁/r₂) ∠ (θ₁ - θ₂)`);
+                        steps.push(`Genlik: ${c1.mag.toFixed(2)} / ${c2.mag.toFixed(2)} = <b>${res.mag.toFixed(3)}</b>`);
+                        const unit = state.angleInDegrees ? '°' : ' rad';
+                        const p1 = state.angleInDegrees ? (c1.phase*180/Math.PI) : c1.phase;
+                        const p2 = state.angleInDegrees ? (c2.phase*180/Math.PI) : c2.phase;
+                        const pr = state.angleInDegrees ? (res.phase*180/Math.PI) : res.phase;
+                        steps.push(`Faz: ${p1.toFixed(1)}${unit} - ${p2.toFixed(1)}${unit} = <b>${pr.toFixed(2)}${unit}</b>`);
+                    } else {
+                        res = Complex.div(c1, c2);
+                        const den = c2.real**2 + c2.imag**2;
+                        steps.push(`<b>Dikdörtgensel Bölme:</b> Paydanın eşleniği (${c2.real} - j${c2.imag}) ile genişletme.`);
+                        steps.push(`Payda: ${c2.real}² + ${c2.imag}² = <b>${den.toFixed(3)}</b>`);
+                        steps.push(`Sonuç: <b>${res.formatString(state.angleInDegrees, 'rect')}</b>`);
+                    }
+                }
+
+                state.lastResult = res;
+                updateResultBox(steps);
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        function updateResultBox(steps = []) {
+            const resBox = document.getElementById('result-box');
+            const resText = document.getElementById('result-text');
+            const stepsList = document.getElementById('steps-list');
+
+            resBox.style.display = 'block';
+            resText.innerText = state.lastResult.formatString(state.angleInDegrees);
+
+            if (steps.length > 0) {
+                stepsList.innerHTML = steps.map(s => `<div class="step">${s}</div>`).join('');
+            }
+        }
+
+        function toggleResultFormat() {
+            if (!state.lastResult) return;
+            state.lastResult.format = state.lastResult.format === 'rect' ? 'polar' : 'rect';
+            updateResultBox();
+        }
+
+        // --- AC TAB LOGIC ---
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.ac-section').forEach(s => s.classList.remove('active'));
+            
+            if (tab === 'basic') {
+                document.querySelector('.tab:nth-child(1)').classList.add('active');
+                document.getElementById('basic-section').classList.add('active');
+            } else {
+                document.querySelector('.tab:nth-child(2)').classList.add('active');
+                document.getElementById('ac-section').classList.add('active');
+            }
+        }
+
+        function updateOmega(source) {
+            const f = document.getElementById('freq-f');
+            const w = document.getElementById('freq-w');
+            if (source === 'f') {
+                const val = parseFloat(f.value) || 0;
+                w.value = (2 * Math.PI * val).toFixed(2);
+            } else {
+                const val = parseFloat(w.value) || 0;
+                f.value = (val / (2 * Math.PI)).toFixed(2);
+            }
+        }
+
+        function addToZ(type) {
+            const wInput = document.getElementById('freq-w');
+            const w = parseFloat(wInput.value);
+            if (!w && (type === 'L' || type === 'C')) {
+                alert("L veya C hesaplamak için önce Frekans/ω giriniz!");
+                return;
+            }
+
+            let z;
+            if (type === 'R') {
+                const r = parseFloat(document.getElementById('r-val').value) || 0;
+                z = new Complex(r, 0, 'rect');
+            } else if (type === 'L') {
+                const l = (parseFloat(document.getElementById('l-val').value) || 0) / 1000;
+                z = new Complex(0, w * l, 'rect');
+            } else if (type === 'C') {
+                const c = (parseFloat(document.getElementById('c-val').value) || 0) / 1000000;
+                if (c === 0) { alert("C sıfır olamaz!"); return; }
+                z = new Complex(0, -1 / (w * c), 'rect');
+            }
+
+            setFormat(1, 'rect');
+            document.getElementById('val1-1').value = z.real.toFixed(4);
+            document.getElementById('val1-2').value = z.imag.toFixed(4);
+            switchTab('basic');
+        }
+
+        function combineZ(mode) {
+            try {
+                const z1 = getInputs(1);
+                const z2 = getInputs(2);
+                let res;
+                let stepStr = "";
+                
+                if (mode === 'series') {
+                    res = Complex.add(z1, z2);
+                    stepStr = `Z₁ + Z₂ = (${z1.formatString(true, 'rect')}) + (${z2.formatString(true, 'rect')})`;
+                } else {
+                    const prod = Complex.mul(z1, z2);
+                    const sum = Complex.add(z1, z2);
+                    res = Complex.div(prod, sum);
+                    stepStr = `(Z₁ · Z₂) / (Z₁ + Z₂)`;
+                }
+                
+                state.lastResult = res;
+                state.lastResult.format = 'rect';
+                updateResultBox([`<b>${mode === 'series' ? 'Seri' : 'Paralel'} Bağlama Adımı:</b>`, stepStr, `Toplam Empedans: <b>${res.formatString(state.angleInDegrees)}</b>`]);
+                switchTab('basic');
+                // Auto scroll to result
+                document.getElementById('result-box').scrollIntoView({ behavior: 'smooth' });
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        function resetAll() {
+            document.querySelectorAll('input').forEach(i => i.value = '');
+            document.getElementById('result-box').style.display = 'none';
+            state.lastResult = null;
+        }
+    </script>
+</body>
+</html>
